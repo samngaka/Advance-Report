@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Financial Workspace</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- PDF & Excel Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+      /* Custom Scrollbar */
+      .hide-scrollbar::-webkit-scrollbar { display: none; }
+      
+      /* CSS DEFAULT (UI Web Browser) */
+      .attachment-grid { 
+           display: grid; 
+           grid-template-columns: repeat(1, 1fr); 
+           gap: 16px; 
+      }
+      @media (min-width: 768px) {
+         .attachment-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      .attachment-card { 
+         display: flex; flex-direction: column; width: 100%; height: 350px;
+      }
+      .attachment-img-container { 
+         flex-grow: 1; display: flex; align-items: center; justify-content: center;
+         height: calc(100% - 60px); background: #f8fafc; width: 100%; overflow: hidden;
+      }
+      .attachment-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+      /* CSS PRINT (Kertas A4 Aktual / Native Print Browser) */
+      @media print {
+        @page { margin: 10mm; size: auto; }
+        html, body { background-color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; padding: 0; }
+        
+        input, textarea, select { 
+          border: none !important; box-shadow: none !important; outline: none; 
+          background: transparent !important; resize: none; overflow: hidden; 
+          color: black !important; font-size: 11px; margin: 0; padding: 0;
+          -webkit-appearance: none; appearance: none;
+        }
+        input::placeholder, textarea::placeholder { color: transparent !important; }
+        
+        .print\:hidden, .btn-hapus-row, .btn-tambah-row, th.kolom-aksi, td.kolom-aksi { display: none !important; }
+        .print\:block { display: block !important; }
+        
+        table { table-layout: fixed; width: 100%; word-wrap: break-word; font-size: 10px; border-color: #cbd5e1 !important; }
+        th { border-color: #cbd5e1 !important; color: #475569 !important; padding: 6px !important; background-color: #f8fafc !important; }
+        td { border-color: #e2e8f0 !important; color: black !important; padding: 6px !important; }
+        
+        .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
+        
+        .attachment-grid { 
+           display: grid !important; 
+           grid-template-columns: repeat(2, 1fr) !important; 
+           grid-template-rows: repeat(2, minmax(0, 1fr)) !important; 
+           gap: 4mm !important; 
+           height: calc(100vh - 40mm) !important; 
+           width: 100% !important;
+        }
+        .attachment-card { 
+           border: 1px solid #cbd5e1 !important; 
+           padding: 4mm !important; 
+           page-break-inside: avoid !important; 
+           display: flex !important; 
+           flex-direction: column !important; 
+           width: 100% !important; 
+           height: auto !important;
+           overflow: hidden !important;
+           box-sizing: border-box !important;
+        }
+        .attachment-img-container { 
+           flex: 1 1 0% !important; 
+           display: flex !important; 
+           align-items: center !important; 
+           justify-content: center !important; 
+           min-height: 0 !important; 
+           padding: 2mm !important; 
+           background: #f8fafc !important; 
+           width: 100% !important; 
+           overflow: hidden !important;
+        }
+        .attachment-img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+        
+        .page-break-before { 
+           page-break-before: always !important; 
+           break-before: page !important; 
+        }
+        .print-chunk { 
+           page-break-after: always !important; 
+           break-after: page !important; 
+           width: 100% !important;
+        }
+        .print-chunk:last-child {
+           page-break-after: auto !important; 
+           break-after: auto !important; 
+        }
+      }
+      
+      /* CSS PDF MODE */
+      .pdf-mode { background-color: white !important; color: black !important; padding: 0 10px; height: auto !important; min-height: auto !important; display: block !important; overflow: visible !important; }
+      .pdf-mode .hide-in-pdf { display: none !important; }
+      .pdf-mode .show-in-pdf { display: block !important; }
+      .pdf-mode input, .pdf-mode textarea, .pdf-mode select { border: none !important; background: transparent !important; color: black !important; font-size: 11px; -webkit-appearance: none; appearance: none;}
+      .pdf-mode input::placeholder { color: transparent !important; }
+      
+      .pdf-mode table { table-layout: fixed; width: 100%; font-size: 10px; border-color: #cbd5e1 !important; }
+      .pdf-mode th { border-color: #cbd5e1 !important; color: #475569 !important; padding: 6px !important; background-color: #f8fafc !important; }
+      .pdf-mode td { border-color: #e2e8f0 !important; color: black !important; padding: 6px !important; }
+      
+      .pdf-mode .kolom-aksi, .pdf-mode .btn-tambah-row { display: none !important; }
+      .pdf-mode .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
+      
+      .pdf-mode .attachment-grid { 
+           display: grid !important; 
+           grid-template-columns: repeat(2, 1fr) !important; 
+           grid-template-rows: repeat(2, minmax(0, 1fr)) !important; 
+           gap: 4mm !important; 
+           height: 100% !important;
+           min-height: 160mm !important;
+           width: 100% !important;
+      }
+      .pdf-mode .attachment-card { 
+           border: 1px solid #cbd5e1 !important; 
+           padding: 3mm !important; 
+           page-break-inside: avoid !important; 
+           display: flex !important; 
+           flex-direction: column !important; 
+           width: 100% !important; 
+           height: auto !important;
+           overflow: hidden !important;
+           box-sizing: border-box !important;
+      }
+      .pdf-mode .attachment-img-container { 
+           flex: 1 1 0% !important; 
+           display: flex !important; 
+           align-items: center !important; 
+           justify-content: center !important; 
+           min-height: 0 !important; 
+           padding: 2mm !important; 
+           background: #f8fafc !important; 
+           width: 100% !important; 
+           overflow: hidden !important;
+      }
+      .pdf-mode .attachment-img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+      
+      .pdf-mode .page-break-before { 
+           page-break-before: always !important; 
+           break-before: page !important; 
+      }
+      .pdf-mode .print-chunk { 
+           page-break-after: always !important; 
+           break-after: page !important; 
+           width: 100% !important;
+      }
+      .pdf-mode .print-chunk:last-child {
+           page-break-after: auto !important; 
+           break-after: auto !important; 
+      }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const fetchWithBackoff = async (url, options, maxRetries = 5) => {
+          const delays = [1000, 2000, 4000, 8000, 16000];
+          for (let i = 0; i < maxRetries; i++) {
+            try {
+              const response = await fetch(url, options);
+              if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+              return response;
+            } catch (error) {
+              if (i === maxRetries - 1) {
+                console.error("AI failed to process after multiple attempts.");
+                throw error;
+              }
+              await new Promise(resolve => setTimeout(resolve, delays[i]));
+            }
+          }
+        };
+
+        const analyzeWithGemini = async (base64Data, mimeType) => {
+          const apiKey = "";
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+          
+          const b64Clean = base64Data.split(',')[1];
+          
+          const payload = {
+            contents: [{
+              role: "user",
+              parts: [
+                { text: "Extract receipt or transfer proof details.\nCRITICAL RULE: If receiver name contains 'Deni Mulyana' or account number is '4551196873', set 'type' to 'INCOME'. Otherwise, set 'type' to 'EXPENSE'.\n1. 'type' ('INCOME' or 'EXPENSE')\n2. 'date' (YYYY-MM-DD)\n3. 'amount' (Total amount. ONLY ROUND NUMBERS. E.g. 5.000.000.00 -> 5000000)\n4. 'sender' (Sender Name or Payer)\n5. 'receiver' (Receiver Name or Merchant)\n6. 'description' (Combine transaction type & merchant/receiver. e.g. 'Gojek Ride', 'Purchase at Indomaret', 'Transfer to Budi')\n7. 'category' (For EXPENSE, STRICTLY choose one: 'Transportasi' (bensin, pertamax, pertalite, gojek, grab, gocar, taxi, tol, parkir), 'Food & Beverages' (gofood, grabfood, cafe, resto, warung, indomaret), 'Transfer Personal' (transfer to personal name, not PT/CV), or 'Misc' (others). For INCOME, leave empty)." },
+                { inlineData: { mimeType: mimeType || "image/jpeg", data: b64Clean } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  type: { type: "STRING" },
+                  date: { type: "STRING" },
+                  amount: { type: "STRING" },
+                  sender: { type: "STRING" },
+                  receiver: { type: "STRING" },
+                  description: { type: "STRING" },
+                  category: { type: "STRING" }
+                }
+              }
+            }
+          };
+
+          try {
+            const response = await fetchWithBackoff(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return JSON.parse(text);
+          } catch (e) {
+            console.error("Gemini analysis error:", e);
+          }
+          return null;
+        };
+
+        const CATEGORIES = [
+          { id: 'Transportasi', label: 'Transportation', color: '#2563eb' }, 
+          { id: 'Food & Beverages', label: 'Food & Beverages', color: '#d97706' }, 
+          { id: 'Transfer Personal', label: 'Personal Transfer', color: '#059669' }, 
+          { id: 'Misc', label: 'Miscellaneous', color: '#475569' } 
+        ];
+
+        const chunkArray = (arr, size) => {
+          const result = [];
+          for (let i = 0; i < arr.length; i += size) {
+            result.push(arr.slice(i, i + size));
+          }
+          return result;
+        };
+
+        function App() {
+          const [view, setView] = useState('home');
+          const [activeTab, setActiveTab] = useState('upload'); 
+          
+          const [projects, setProjects] = useState([]);
+          const [activeProjectId, setActiveProjectId] = useState(null);
+          
+          const [isProcessing, setIsProcessing] = useState(false);
+          const [isDragging, setIsDragging] = useState(false);
+          const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
+          
+          const [previewSrc, setPreviewSrc] = useState(null);
+          const [duplicateWarning, setDuplicateWarning] = useState(null);
+          
+          const [showPrintPreview, setShowPrintPreview] = useState(false);
+          const [pdfMode, setPdfMode] = useState(false);
+          const [isPdfGenerating, setIsPdfGenerating] = useState(false);
+          const [printLayout, setPrintLayout] = useState('full'); 
+          const [uiReportView, setUiReportView] = useState('full'); 
+          
+          const [pdfConfig, setPdfConfig] = useState({
+            format: 'a4',
+            orientation: 'portrait',
+            quality: '1.5'
+          });
+          
+          const [expandedCategories, setExpandedCategories] = useState({
+            'Transportasi': false, 'Food & Beverages': false, 'Transfer Personal': false, 'Misc': false
+          });
+          
+          const fileInputRef = useRef(null);
+          const projectInputRef = useRef(null);
+
+          const [projectForm, setProjectForm] = useState({
+            name: '', date: new Date().toISOString().split('T')[0], company: '', pic: ''
+          });
+
+          const activeProject = projects.find(p => p.id === activeProjectId);
+
+          const handleCreateProject = (e) => {
+            e.preventDefault();
+            if (!projectForm.name) return;
+            const newProject = {
+              id: `proj-${Date.now()}`, ...projectForm, receipts: [], incomes: [], preparedBy: '', approvedBy: '', aiInsights: ''
+            };
+            setProjects([...projects, newProject]);
+            setActiveProjectId(newProject.id);
+            setView('project');
+            setActiveTab('upload');
+            setProjectForm({ name: '', date: new Date().toISOString().split('T')[0], company: '', pic: '' });
+          };
+
+          const saveProjectToFile = (project) => {
+            try {
+              const jsonStr = JSON.stringify(project);
+              const blob = new Blob([jsonStr], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `${project.name.replace(/\s+/g, '_')}_Backup.json`;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (err) { console.error("Failed to save file:", err); }
+          };
+
+          const loadProjectFromFile = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              try {
+                const loadedProject = JSON.parse(event.target.result);
+                if (loadedProject.id && loadedProject.receipts) {
+                  loadedProject.id = `proj-${Date.now()}`; 
+                  if (!loadedProject.incomes) loadedProject.incomes = [];
+                  setProjects(prev => [...prev, loadedProject]);
+                  setActiveProjectId(loadedProject.id);
+                  setView('project');
+                  setActiveTab('upload');
+                }
+              } catch (err) { console.error("Format error"); }
+            };
+            reader.readAsText(file);
+            e.target.value = null;
+          };
+
+          const exportToExcel = () => {
+            if (!activeProject) return;
+            if (!window.XLSX) {
+              alert("Excel library is loading, please try again in a moment.");
+              return;
+            }
+
+            try {
+              const wb = window.XLSX.utils.book_new();
+              const escapeStr = (str) => (str || '').toString();
+              const numFmt = '#,##0'; 
+
+              // SHEET 1: FULL REPORT
+              const ws1Data = [];
+              ws1Data.push(["FINANCIAL PROJECT REPORT - FULL"]);
+              ws1Data.push(["Project:", escapeStr(activeProject.name)]);
+              ws1Data.push(["Date:", escapeStr(activeProject.date)]);
+              ws1Data.push(["Company:", escapeStr(activeProject.company)]);
+              ws1Data.push(["PIC:", escapeStr(activeProject.pic)]);
+              ws1Data.push([]);
+
+              ws1Data.push(["--- INCOME DATA ---"]);
+              ws1Data.push(["No.", "Date", "Sender", "Receiver", "Notes", "Amount"]);
+              const sortedIncomes = [...(activeProject.incomes || [])].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+              let incStart = ws1Data.length + 1;
+              sortedIncomes.forEach((inc, idx) => {
+                const amt = parseInt(inc.amount.replace(/\D/g, '') || 0, 10);
+                ws1Data.push([idx + 1, inc.date, inc.source, inc.receiver, inc.note, { v: amt, t: 'n', z: numFmt }]);
+              });
+              let incEnd = ws1Data.length;
+              if (incStart > incEnd) incStart = incEnd;
+              const incTotalRowIndex = ws1Data.length + 1;
+              ws1Data.push(["", "", "", "", "Total Income:", { t: 'n', f: sortedIncomes.length > 0 ? `SUM(F${incStart}:F${incEnd})` : '0', z: numFmt }]);
+              ws1Data.push([]);
+
+              ws1Data.push(["--- EXPENSE DATA ---"]);
+              ws1Data.push(["No.", "Date", "Receiver", "Description (File Name)", "Category", "Amount"]);
+              const sortedReceipts = [...(activeProject.receipts || [])].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+              let expStart = ws1Data.length + 1;
+              sortedReceipts.forEach((r, idx) => {
+                const amt = parseInt(r.amount.replace(/\D/g, '') || 0, 10);
+                const descCombined = `${r.originalName} (${r.fileName})`;
+                ws1Data.push([idx + 1, r.date, r.receiver, descCombined, r.note, { v: amt, t: 'n', z: numFmt }]);
+              });
+              let expEnd = ws1Data.length;
+              if (expStart > expEnd) expStart = expEnd;
+              const expTotalRowIndex = ws1Data.length + 1;
+              ws1Data.push(["", "", "", "", "Total Expense:", { t: 'n', f: sortedReceipts.length > 0 ? `SUM(F${expStart}:F${expEnd})` : '0', z: numFmt }]);
+              ws1Data.push([]);
+
+              ws1Data.push(["--- SUMMARY ---"]);
+              const sumIncRowIndex = ws1Data.length + 1;
+              ws1Data.push(["Total Income:", { t: 'n', f: `F${incTotalRowIndex}`, z: numFmt }]);
+              const sumExpRowIndex = ws1Data.length + 1;
+              ws1Data.push(["Total Expense:", { t: 'n', f: `F${expTotalRowIndex}`, z: numFmt }]);
+              ws1Data.push(["FINAL BALANCE:", { t: 'n', f: `B${sumIncRowIndex}-B${sumExpRowIndex}`, z: numFmt }]);
+
+              const ws1 = window.XLSX.utils.aoa_to_sheet(ws1Data);
+              ws1['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 45 }, { wch: 20 }, { wch: 18 }];
+              window.XLSX.utils.book_append_sheet(wb, ws1, "Full Report");
+
+              // SHEET 2: REPORT BY CATEGORY
+              const ws2Data = [];
+              ws2Data.push(["FINANCIAL PROJECT REPORT - BY CATEGORY"]);
+              ws2Data.push(["Project:", escapeStr(activeProject.name)]);
+              ws2Data.push(["Date:", escapeStr(activeProject.date)]);
+              ws2Data.push(["Company:", escapeStr(activeProject.company)]);
+              ws2Data.push(["PIC:", escapeStr(activeProject.pic)]);
+              ws2Data.push([]);
+
+              ws2Data.push(["--- INCOME DATA ---"]);
+              ws2Data.push(["No.", "Date", "Sender", "Receiver", "Notes", "Amount"]);
+              let incStart2 = ws2Data.length + 1;
+              sortedIncomes.forEach((inc, idx) => {
+                const amt = parseInt(inc.amount.replace(/\D/g, '') || 0, 10);
+                ws2Data.push([idx + 1, inc.date, inc.source, inc.receiver, inc.note, { v: amt, t: 'n', z: numFmt }]);
+              });
+              let incEnd2 = ws2Data.length;
+              if (incStart2 > incEnd2) incStart2 = incEnd2;
+              const incTotalRowIndex2 = ws2Data.length + 1;
+              ws2Data.push(["", "", "", "", "Total Income:", { t: 'n', f: sortedIncomes.length > 0 ? `SUM(F${incStart2}:F${incEnd2})` : '0', z: numFmt }]);
+              ws2Data.push([]);
+
+              ws2Data.push(["--- EXPENSE BY CATEGORY ---"]);
+              const subtotalCells = [];
+
+              CATEGORIES.forEach(cat => {
+                 const items = sortedReceipts.filter(r => (r.note || 'Misc') === cat.id);
+                 if (items.length > 0) {
+                    ws2Data.push([`[ CATEGORY: ${cat.label.toUpperCase()} ]`]);
+                    ws2Data.push(["No.", "Date", "Receiver", "Description (File Name)", "", "Amount"]); 
+                    let startRow = ws2Data.length + 1;
+                    items.forEach((r, idx) => {
+                       const amt = parseInt(r.amount.replace(/\D/g, '') || 0, 10);
+                       const descCombined = `${r.originalName} (${r.fileName})`;
+                       ws2Data.push([idx + 1, r.date, r.receiver, descCombined, "", { v: amt, t: 'n', z: numFmt }]);
+                    });
+                    let endRow = ws2Data.length;
+                    const subRow = ws2Data.length + 1;
+                    ws2Data.push(["", "", "", "", `Subtotal ${cat.id}:`, { t: 'n', f: `SUM(F${startRow}:F${endRow})`, z: numFmt }]);
+                    ws2Data.push([]);
+                    subtotalCells.push(`F${subRow}`);
+                 }
+              });
+
+              const expTotalRowIndex2 = ws2Data.length + 1;
+              ws2Data.push(["", "", "", "", "Total Expense:", { t: 'n', f: subtotalCells.length > 0 ? subtotalCells.join('+') : '0', z: numFmt }]);
+              ws2Data.push([]);
+
+              ws2Data.push(["--- SUMMARY ---"]);
+              const sumIncRowIndex2 = ws2Data.length + 1;
+              ws2Data.push(["Total Income:", { t: 'n', f: `F${incTotalRowIndex2}`, z: numFmt }]);
+              const sumExpRowIndex2 = ws2Data.length + 1;
+              ws2Data.push(["Total Expense:", { t: 'n', f: `F${expTotalRowIndex2}`, z: numFmt }]);
+              ws2Data.push(["FINAL BALANCE:", { t: 'n', f: `B${sumIncRowIndex2}-B${sumExpRowIndex2}`, z: numFmt }]);
+
+              const ws2 = window.XLSX.utils.aoa_to_sheet(ws2Data);
+              ws2['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 45 }, { wch: 20 }, { wch: 18 }];
+              window.XLSX.utils.book_append_sheet(wb, ws2, "By Category");
+
+              // SHEET 3: TRANSFER PERSONAL ONLY
+              const transferItems = sortedReceipts.filter(r => (r.note || 'Misc') === 'Transfer Personal');
+              if (transferItems.length > 0) {
+                const ws3Data = [];
+                ws3Data.push(["FINANCIAL PROJECT REPORT - TRANSFER PERSONAL ONLY"]);
+                ws3Data.push(["Project:", escapeStr(activeProject.name)]);
+                ws3Data.push(["Date:", escapeStr(activeProject.date)]);
+                ws3Data.push([]);
+                
+                ws3Data.push(["No.", "Date", "Receiver", "Description (File Name)", "Amount"]);
+                let startRow3 = ws3Data.length + 1;
+                transferItems.forEach((r, idx) => {
+                   const amt = parseInt(r.amount.replace(/\D/g, '') || 0, 10);
+                   const descCombined = `${r.originalName} (${r.fileName})`;
+                   ws3Data.push([idx + 1, r.date, r.receiver, descCombined, { v: amt, t: 'n', z: numFmt }]);
+                });
+                let endRow3 = ws3Data.length;
+                ws3Data.push(["", "", "", "Total Transfers:", { t: 'n', f: `SUM(E${startRow3}:E${endRow3})`, z: numFmt }]);
+                
+                const ws3 = window.XLSX.utils.aoa_to_sheet(ws3Data);
+                ws3['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 45 }, { wch: 18 }];
+                window.XLSX.utils.book_append_sheet(wb, ws3, "Transfer Only");
+              }
+
+              window.XLSX.writeFile(wb, `Financial_Report_${activeProject.name.replace(/\s+/g, '_')}.xlsx`);
+            } catch(err) { 
+              console.error("Export Error:", err); 
+              alert("Failed to export to Excel. Please check console.");
+            }
+          };
+
+          const handleExportPDF = () => {
+            if (!window.html2pdf) {
+              alert("PDF engine not loaded yet. Please try again.");
+              return;
+            }
+            
+            setPdfSettingsMenu(false);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            setIsPdfGenerating(true);
+            setPdfMode(true); 
+
+            setTimeout(() => {
+              const element = document.getElementById('printable-report');
+              const opt = {
+                margin:       [10, 10, 10, 10], 
+                filename:     `Financial_Report_${activeProject.name.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: parseFloat(pdfConfig.quality), useCORS: true, logging: false, backgroundColor: '#ffffff', scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: pdfConfig.format, orientation: pdfConfig.orientation },
+                pagebreak:    { mode: ['css', 'legacy'] }
+              };
+
+              window.html2pdf().set(opt).from(element).save().then(() => {
+                setPdfMode(false);
+                setIsPdfGenerating(false);
+              }).catch(err => {
+                console.error("PDF Gen Error:", err);
+                setPdfMode(false);
+                setIsPdfGenerating(false);
+                alert("Memory limit reached. Try using 'Print Document' via browser.");
+              });
+            }, 1000); 
+          };
+
+          const updateActiveProject = (updater) => {
+            setProjects(prevProjects => prevProjects.map(p => p.id === activeProjectId ? updater(p) : p));
+          };
+
+          const removeReceipt = (id) => updateActiveProject(p => ({ ...p, receipts: p.receipts.filter(r => r.id !== id) }));
+          const updateReceipt = (id, field, value) => updateActiveProject(p => ({
+            ...p, receipts: p.receipts.map(r => r.id === id ? { ...r, [field]: value } : r)
+          }));
+          const handleAmountChange = (id, rawValue) => {
+            const numericStr = rawValue.replace(/\D/g, '');
+            let formatted = numericStr ? new Intl.NumberFormat('id-ID').format(parseInt(numericStr, 10)) : '';
+            updateReceipt(id, 'amount', formatted);
+          };
+
+          const addIncomeRow = () => {
+            const newIncome = { id: `inc-${Date.now()}`, date: new Date().toISOString().split('T')[0], source: '', receiver: '', note: '', amount: '', src: null, fileName: '', isAnalyzing: false };
+            updateActiveProject(p => ({ ...p, incomes: [...(p.incomes || []), newIncome] }));
+          };
+          const removeIncome = (id) => updateActiveProject(p => ({ ...p, incomes: p.incomes.filter(i => i.id !== id) }));
+          const updateIncome = (id, field, value) => updateActiveProject(p => ({
+            ...p, incomes: p.incomes.map(i => i.id === id ? { ...i, [field]: value } : i)
+          }));
+          const handleIncomeAmountChange = (id, rawValue) => {
+            const numericStr = rawValue.replace(/\D/g, '');
+            let formatted = numericStr ? new Intl.NumberFormat('id-ID').format(parseInt(numericStr, 10)) : '';
+            updateIncome(id, 'amount', formatted);
+          };
+
+          const handleMoveTransaction = (id, fromType) => {
+            updateActiveProject(p => {
+              if (fromType === 'income') {
+                const item = p.incomes.find(i => i.id === id);
+                if (!item) return p;
+                const newExpense = {
+                  id: `proof-${Date.now()}-${Math.random()}`,
+                  src: item.src || null,
+                  mimeType: item.mimeType || 'image/jpeg',
+                  fileName: item.fileName || '',
+                  date: item.date || '',
+                  amount: item.amount || '',
+                  receiver: item.source || '', 
+                  originalName: item.note || item.source || 'Moved from Income',
+                  note: 'Misc', 
+                  isAnalyzing: false
+                };
+                return { ...p, incomes: p.incomes.filter(i => i.id !== id), receipts: [...p.receipts, newExpense] };
+              } else {
+                const item = p.receipts.find(r => r.id === id);
+                if (!item) return p;
+                const newIncome = {
+                  id: `inc-${Date.now()}-${Math.random()}`,
+                  src: item.src || null,
+                  mimeType: item.mimeType || 'image/jpeg',
+                  fileName: item.fileName || '',
+                  date: item.date || '',
+                  amount: item.amount || '',
+                  source: item.receiver || item.originalName || '',
+                  receiver: '',
+                  note: item.originalName || item.note || 'Moved from Expense',
+                  isAnalyzing: false
+                };
+                return { ...p, receipts: p.receipts.filter(r => r.id !== id), incomes: [...p.incomes, newIncome] };
+              }
+            });
+          };
+
+          const processPdf = async (file) => {
+            if (!window.pdfjsLib) throw new Error('PDF.js Library not loaded.');
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            
+            const pages = [];
+            let totalHeight = 0, maxWidth = 0;
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const viewport = page.getViewport({ scale: 1.5 });
+              pages.push({ page, viewport });
+              totalHeight += viewport.height;
+              if (viewport.width > maxWidth) maxWidth = viewport.width;
+            }
+
+            const masterCanvas = document.createElement('canvas');
+            masterCanvas.width = maxWidth; masterCanvas.height = totalHeight;
+            const ctx = masterCanvas.getContext('2d');
+            ctx.fillStyle = "white"; ctx.fillRect(0, 0, masterCanvas.width, masterCanvas.height);
+
+            let currentY = 0;
+            for (const { page, viewport } of pages) {
+              const tempCanvas = document.createElement('canvas');
+              tempCanvas.width = viewport.width; tempCanvas.height = viewport.height;
+              const tempCtx = tempCanvas.getContext('2d');
+              await page.render({ canvasContext: tempCtx, viewport: viewport }).promise;
+              const xOffset = (maxWidth - viewport.width) / 2;
+              ctx.drawImage(tempCanvas, xOffset, currentY);
+              currentY += viewport.height;
+            }
+            return [masterCanvas.toDataURL('image/jpeg', 0.90)];
+          };
+
+          const executeIncomeProcessing = async (id, file) => {
+            let base64Src = '', mimeType = file.type;
+            updateIncome(id, 'isAnalyzing', true);
+            updateIncome(id, 'fileName', file.name);
+
+            if (file.type === 'application/pdf') {
+               try { const images = await processPdf(file); if(images.length > 0) { base64Src = images[0]; mimeType = 'image/jpeg'; } } catch(e) { console.error(e) }
+            } else if (file.type.startsWith('image/')) {
+              base64Src = await new Promise(resolve => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => resolve(r.result); });
+            }
+
+            if (base64Src) {
+              updateActiveProject(p => ({ ...p, incomes: p.incomes.map(i => i.id === id ? { ...i, src: base64Src, isAnalyzing: true } : i) }));
+              const aiData = await analyzeWithGemini(base64Src, mimeType);
+              
+              updateActiveProject(p => ({
+                ...p, incomes: p.incomes.map(i => {
+                  if (i.id === id) {
+                    let formattedAmount = i.amount;
+                    if (aiData?.amount) {
+                      const numericStr = aiData.amount.replace(/\D/g, '');
+                      if (numericStr) formattedAmount = new Intl.NumberFormat('id-ID').format(parseInt(numericStr, 10));
+                    }
+                    const isValidDate = aiData?.date && !isNaN(new Date(aiData.date).getTime());
+                    return {
+                      ...i, date: isValidDate ? aiData.date : i.date, source: aiData?.sender || i.source, receiver: aiData?.receiver || i.receiver || '',
+                      note: aiData?.description || file.name, amount: formattedAmount || i.amount, isAnalyzing: false
+                    };
+                  }
+                  return i;
+                })
+              }));
+            } else { updateIncome(id, 'isAnalyzing', false); }
+          };
+
+          const handleIncomeProofUpload = async (id, file) => {
+            if (!file) return;
+            const isDuplicate = activeProject.incomes.some(i => i.fileName === file.name) || activeProject.receipts.some(r => r.fileName === file.name);
+            if (isDuplicate) {
+              setDuplicateWarning({ files: [file.name], onProceed: () => { setDuplicateWarning(null); executeIncomeProcessing(id, file); }, onCancel: () => setDuplicateWarning(null) });
+              return;
+            }
+            executeIncomeProcessing(id, file);
+          };
+
+          const calculateTotal = (items = []) => items.reduce((total, r) => total + parseInt((r.amount || '').replace(/\D/g, '') || 0, 10), 0);
+
+          const executeFilesProcessing = async (files) => {
+            setIsProcessing(true);
+            const processItems = [];
+
+            for (const file of files) {
+              let base64Src = '';
+              if (file.type === 'application/pdf') {
+                try {
+                  const images = await processPdf(file);
+                  if (images.length > 0) base64Src = images[0];
+                } catch (error) { console.error('PDF Error:', error); }
+              } else if (file.type.startsWith('image/')) {
+                base64Src = await new Promise(resolve => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => resolve(r.result); });
+              }
+
+              if (base64Src) {
+                processItems.push({
+                  id: `proof-${Date.now()}-${Math.random()}`, src: base64Src, mimeType: file.type === 'application/pdf' ? 'image/jpeg' : file.type,
+                  fileName: file.name, originalName: '', receiver: '', date: new Date().toISOString().split('T')[0], amount: '', note: '', isAnalyzing: true
+                });
+              }
+            }
+
+            updateActiveProject(p => ({ ...p, receipts: [...p.receipts, ...processItems] }));
+            setIsProcessing(false);
+
+            processItems.forEach(async (item) => {
+              const aiData = await analyzeWithGemini(item.src, item.mimeType);
+              
+              updateActiveProject(p => {
+                let formattedAmount = '';
+                if (aiData?.amount) {
+                  const numericStr = aiData.amount.replace(/\D/g, '');
+                  if (numericStr) formattedAmount = new Intl.NumberFormat('id-ID').format(parseInt(numericStr, 10));
+                }
+
+                if ((!formattedAmount || formattedAmount === '0')) return { ...p, receipts: p.receipts.filter(r => r.id !== item.id) };
+
+                const isValidDate = aiData?.date && !isNaN(new Date(aiData.date).getTime());
+
+                if (aiData?.type === 'INCOME') {
+                  const newIncome = {
+                    id: item.id, date: isValidDate ? aiData.date : item.date, source: aiData.sender || '', receiver: aiData.receiver || '',
+                    note: aiData.description || item.fileName, amount: formattedAmount, src: item.src, fileName: item.fileName, isAnalyzing: false
+                  };
+                  return { ...p, receipts: p.receipts.filter(r => r.id !== item.id), incomes: [...p.incomes, newIncome] };
+                } else {
+                  const matchedCategory = CATEGORIES.find(c => c.id === aiData?.category) ? aiData.category : 'Misc';
+                  const updatedReceipts = p.receipts.map(r => r.id === item.id ? {
+                      ...r, date: isValidDate ? aiData.date : r.date, amount: formattedAmount, originalName: aiData?.description || item.fileName, 
+                      receiver: aiData?.receiver || aiData?.sender || '', note: matchedCategory, isAnalyzing: false
+                    } : r);
+                  return { ...p, receipts: updatedReceipts };
+                }
+              });
+            });
+          };
+
+          const handleFiles = async (files) => {
+            if (files.length === 0 || !activeProject) return;
+            const duplicateNames = []; const newFiles = [];
+            for (const file of files) {
+               if (activeProject.receipts.some(r => r.fileName === file.name) || activeProject.incomes.some(i => i.fileName === file.name)) duplicateNames.push(file.name);
+               else newFiles.push(file);
+            }
+            if (duplicateNames.length > 0) {
+               setDuplicateWarning({
+                 files: duplicateNames,
+                 onProceed: () => { setDuplicateWarning(null); executeFilesProcessing(files); },
+                 onCancel: () => { setDuplicateWarning(null); if (newFiles.length > 0) executeFilesProcessing(newFiles); }
+               });
+               return;
+            }
+            executeFilesProcessing(files);
+          };
+
+          const toggleCategoryExpand = (catId) => {
+            setExpandedCategories(prev => ({ ...prev, [catId]: !prev[catId] }));
+          };
+
+          // ================= VIEW: HOME =================
+          if (view === 'home') {
+            return (
+              <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans">
+                <div className="max-w-5xl mx-auto">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+                    <div>
+                      <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                        <i className="fas fa-folder-open text-indigo-600 text-[36px]"></i> Enterprise Workspace
+                      </h1>
+                      <p className="text-slate-500 mt-2 text-base font-medium">Manage project finances, receipts, and audits professionally.</p>
+                    </div>
+                    <input type="file" ref={projectInputRef} onChange={loadProjectFromFile} accept=".json" className="hidden" />
+                    <button onClick={() => projectInputRef.current?.click()} className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50 shadow-sm transition font-medium">
+                      <i className="fas fa-download text-lg"></i> Open Project (.json)
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 md:col-span-1">
+                      <h2 className="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2">
+                        <i className="fas fa-plus-circle text-indigo-600 text-xl"></i> Create New Project
+                      </h2>
+                      <form onSubmit={handleCreateProject} className="flex flex-col gap-4">
+                        <div><label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Project Name</label><input required type="text" value={projectForm.name} onChange={e => setProjectForm({...projectForm, name: e.target.value})} placeholder="E.g. Q3 Marketing" className="w-full border border-slate-300 rounded-md p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" /></div>
+                        <div><label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Date</label><input required type="date" value={projectForm.date} onChange={e => setProjectForm({...projectForm, date: e.target.value})} className="w-full border border-slate-300 rounded-md p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" /></div>
+                        <div><label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Company</label><input required type="text" value={projectForm.company} onChange={e => setProjectForm({...projectForm, company: e.target.value})} placeholder="Client / Dept" className="w-full border border-slate-300 rounded-md p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" /></div>
+                        <div><label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">PIC</label><input required type="text" value={projectForm.pic} onChange={e => setProjectForm({...projectForm, pic: e.target.value})} placeholder="Manager Name" className="w-full border border-slate-300 rounded-md p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" /></div>
+                        <button type="submit" className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-md hover:bg-indigo-700 shadow-sm transition">Initialize Workspace</button>
+                      </form>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <h2 className="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2"><i className="fas fa-folder text-slate-400 text-xl"></i> Active Projects</h2>
+                      {projects.length === 0 ? (
+                        <div className="border-2 border-dashed border-slate-300 rounded-lg p-12 text-center bg-white flex flex-col items-center justify-center">
+                          <div className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 mb-4"><i className="fas fa-folder-open text-3xl"></i></div>
+                          <p className="text-slate-600 font-medium">No projects found.</p>
+                          <p className="text-slate-400 text-sm mt-1">Create a new project or load an existing .json backup.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {projects.map(proj => (
+                            <div key={proj.id} className="bg-white p-5 rounded-lg shadow-sm border border-slate-200 hover:border-indigo-400 hover:shadow transition group cursor-pointer" onClick={() => { setActiveProjectId(proj.id); setView('project'); }}>
+                              <div className="flex justify-between items-start mb-3">
+                                <i className="fas fa-folder text-indigo-500 text-[32px]"></i>
+                                <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-1 rounded">{(proj.receipts?.length || 0) + (proj.incomes?.filter(i => i.src).length || 0)} Files</span>
+                              </div>
+                              <h3 className="font-bold text-base text-slate-900 group-hover:text-indigo-600 truncate">{proj.name}</h3>
+                              <p className="text-sm text-slate-500 mt-1 font-medium">{proj.company} • PIC: {proj.pic}</p>
+                              <p className="text-xs text-slate-400 mt-2">{proj.date}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          // ================= VIEW: PROJECT WORKSPACE =================
+          if (!activeProject) return null;
+          
+          const sortedReceipts = [...(activeProject.receipts || [])].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+          const sortedIncomes = [...(activeProject.incomes || [])].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+          
+          const totalMasuk = calculateTotal(sortedIncomes);
+          const totalKeluar = calculateTotal(sortedReceipts);
+          const saldoAkhir = totalMasuk - totalKeluar;
+
+          const categoryTotals = {};
+          CATEGORIES.forEach(cat => {
+            categoryTotals[cat.id] = sortedReceipts.filter(r => (r.note || 'Misc') === cat.id).reduce((sum, r) => sum + parseInt((r.amount||'').replace(/\D/g, '') || 0, 10), 0);
+          });
+
+          const handleGenerateInsights = async () => {
+            if (!activeProject) return;
+            setIsGeneratingInsights(true);
+
+            const promptText = `You are an AI Financial Advisor. Analyze this project's finances and provide a professional, insightful, and concise summary (2-3 paragraphs). Avoid informal emojis. Give actionable advice if there's an imbalance in spending or commend good financial health.\n\nProject Name: ${activeProject.name}\nTotal Income: Rp ${totalMasuk}\nTotal Expense: Rp ${totalKeluar}\nBalance: Rp ${saldoAkhir}\nExpense Breakdown: ${JSON.stringify(categoryTotals)}`;
+
+            const apiKey = "";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = { contents: [{ role: "user", parts: [{ text: promptText }] }] };
+
+            try {
+              const response = await fetchWithBackoff(url, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+              });
+              const data = await response.json();
+              const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+              if (text) updateActiveProject(p => ({ ...p, aiInsights: text }));
+            } catch (e) {
+              console.error("Failed to generate insights:", e);
+              alert("Failed to generate AI Insights.");
+            }
+            setIsGeneratingInsights(false);
+          };
+
+          const isViewFull = (!showPrintPreview && uiReportView === 'full') || (showPrintPreview && printLayout === 'full');
+          const isViewCategory = (!showPrintPreview && uiReportView === 'category') || (showPrintPreview && printLayout === 'category');
+          const isViewTransfer = (!showPrintPreview && uiReportView === 'transfer') || (showPrintPreview && printLayout === 'transfer');
+          const isViewAttach = (!showPrintPreview && uiReportView === 'attachments') || (showPrintPreview && printLayout === 'attachments');
+          
+          const renderReportContent = () => (
+            <div className="flex flex-col gap-8 print:w-[210mm] print:mx-auto">
+              
+              {/* HEADER LAPORAN */}
+              <div className="hidden print:block mb-6 border-b-2 border-slate-800 pb-4">
+                <h1 className="text-2xl font-extrabold text-slate-900 uppercase tracking-widest">Financial Project Report</h1>
+                <div className="grid grid-cols-2 mt-4 text-slate-800 font-medium text-sm gap-y-2">
+                  <div><span className="text-slate-500 font-semibold uppercase text-xs tracking-wider">Project:</span> {activeProject.name}</div>
+                  <div className="text-right"><span className="text-slate-500 font-semibold uppercase text-xs tracking-wider">Date:</span> {activeProject.date}</div>
+                  <div><span className="text-slate-500 font-semibold uppercase text-xs tracking-wider">Company:</span> {activeProject.company}</div>
+                  <div className="text-right"><span className="text-slate-500 font-semibold uppercase text-xs tracking-wider">PIC:</span> {activeProject.pic}</div>
+                </div>
+              </div>
+
+              {(isViewFull || isViewCategory) && (
+                <>
+                  {/* --- A. DATA UANG MASUK --- */}
+                  <div className="print-avoid-break">
+                    <div className="flex justify-between items-end mb-3 border-b-2 border-slate-300 pb-2">
+                      <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider">A. Income Data</h2>
+                      {!showPrintPreview && (
+                        <button onClick={addIncomeRow} className="btn-tambah-row flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded print:hidden transition">
+                          <i className="fas fa-plus text-sm"></i> Add Data
+                        </button>
+                      )}
+                    </div>
+                    <table className="min-w-full divide-y divide-slate-200 border border-slate-200 print:border-collapse rounded-md overflow-hidden bg-white shadow-sm">
+                      <thead className="bg-slate-50">
+                        <tr>
+                          <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-10">No.</th>
+                          <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-28">Date</th>
+                          <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-40">Sender</th>
+                          <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-40">Receiver</th>
+                          <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">Notes</th>
+                          {!showPrintPreview && <th className="px-2 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-16 print:hidden">Proof</th>}
+                          <th className="px-3 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-36">Amount (Rp)</th>
+                          {!showPrintPreview && <th className="kolom-aksi px-2 py-3 w-16 border-b border-slate-200 print:hidden text-center">Action</th>}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {sortedIncomes.length === 0 ? (
+                          <tr><td colSpan={showPrintPreview ? "7" : "8"} className="px-4 py-8 text-center text-slate-400 text-sm italic">No income data recorded yet.</td></tr>
+                        ) : (
+                          sortedIncomes.map((inc, index) => (
+                            <tr key={inc.id} className="hover:bg-slate-50 transition-colors">
+                              <td className="px-3 py-2.5 text-center text-sm text-slate-500 font-medium">{index + 1}</td>
+                              <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-700">{inc.date}</span> : <input type="date" value={inc.date} onChange={(e) => updateIncome(inc.id, 'date', e.target.value)} className="w-full text-sm outline-none bg-transparent text-slate-700" />}</td>
+                              <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm font-medium text-slate-800">{inc.source}</span> : <input type="text" value={inc.source} onChange={(e) => updateIncome(inc.id, 'source', e.target.value)} placeholder="Sender Name" className="w-full font-medium text-sm outline-none bg-transparent text-slate-800" />}</td>
+                              <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-600">{inc.receiver || ''}</span> : <input type="text" value={inc.receiver || ''} onChange={(e) => updateIncome(inc.id, 'receiver', e.target.value)} placeholder="Receiver Acc/Name" className="w-full text-sm outline-none text-slate-600 bg-transparent" />}</td>
+                              <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-600">{inc.note}</span> : <input type="text" value={inc.note} onChange={(e) => updateIncome(inc.id, 'note', e.target.value)} placeholder="Transfer details..." className="w-full text-sm text-slate-600 outline-none bg-transparent" />}</td>
+                              {!showPrintPreview && (
+                                <td className="px-2 py-2.5 print:hidden">
+                                  <div className="flex items-center justify-center gap-2">
+                                    {inc.isAnalyzing ? <i className="fas fa-magic text-indigo-500 animate-pulse text-base"></i> : 
+                                      !inc.src && <label className="cursor-pointer text-indigo-500 hover:text-indigo-700"><i className="fas fa-cloud-upload-alt text-base"></i><input type="file" className="hidden" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => handleIncomeProofUpload(inc.id, e.target.files[0])} /></label>}
+                                    {inc.src && !inc.isAnalyzing && <img src={inc.src} alt="Proof" className="h-6 w-6 object-cover rounded border border-slate-200 cursor-pointer shadow-sm hover:shadow transition" onClick={() => setPreviewSrc(inc.src)} />}
+                                  </div>
+                                </td>
+                              )}
+                              <td className="px-3 py-2.5">{showPrintPreview ? <span className="block text-right font-semibold text-sm text-emerald-600">{inc.amount}</span> : <input type="text" value={inc.amount} onChange={(e) => handleIncomeAmountChange(inc.id, e.target.value)} placeholder="0" className="w-full text-right font-semibold text-sm text-emerald-600 outline-none bg-transparent focus:text-emerald-700" dir="rtl" />}</td>
+                              {!showPrintPreview && (
+                                <td className="kolom-aksi px-1 py-2.5 text-center print:hidden">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <button onClick={() => handleMoveTransaction(inc.id, 'income')} title="Move to Expense" className="text-slate-400 hover:text-indigo-600 transition"><i className="fas fa-exchange-alt text-sm"></i></button>
+                                    <button onClick={() => removeIncome(inc.id)} title="Delete" className="text-slate-400 hover:text-rose-600 transition"><i className="fas fa-trash text-sm"></i></button>
+                                  </div>
+                                </td>
+                              )}
+                            </tr>
+                          ))
+                        )}
+              </tbody>
+              <tfoot className="bg-slate-50 border-t border-slate-200">
+                <tr>
+                  <td colSpan={showPrintPreview ? "5" : "6"} className="px-3 py-3.5 text-right font-bold text-slate-700 text-sm tracking-wide">TOTAL INCOME :</td>
+                  <td colSpan={showPrintPreview ? "1" : "2"} className="px-3 py-3.5 text-right font-extrabold text-emerald-600 text-sm whitespace-nowrap">Rp {new Intl.NumberFormat('id-ID').format(totalMasuk)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {/* --- B. DATA UANG KELUAR --- */}
+          {isViewFull ? (
+            <div className="print-avoid-break mt-2">
+              <div className="flex justify-between items-end mb-3 border-b-2 border-slate-300 pb-2">
+                <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider">B. Expense Data</h2>
+              </div>
+              <table className="min-w-full divide-y divide-slate-200 border border-slate-200 print:border-collapse rounded-md overflow-hidden bg-white shadow-sm">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-2 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-10">No.</th>
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-28">Date</th>
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-40">Receiver</th>
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">Description</th>
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-36">Category</th>
+                    {!showPrintPreview && <th className="px-2 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-16 print:hidden">Proof</th>}
+                    <th className="px-3 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-36">Amount (Rp)</th>
+                    {!showPrintPreview && <th className="kolom-aksi px-2 py-3 w-16 border-b border-slate-200 print:hidden text-center">Action</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sortedReceipts.length === 0 ? (
+                    <tr><td colSpan={showPrintPreview ? "6" : "8"} className="px-4 py-8 text-center text-slate-400 text-sm italic">No expense receipts uploaded yet.</td></tr>
+                  ) : (
+                    sortedReceipts.map((r, index) => (
+                      <tr key={r.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-3 py-2.5 text-center text-sm text-slate-500 font-medium">{index + 1}</td>
+                        <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-700">{r.date}</span> : <input type="date" value={r.date} onChange={(e) => updateReceipt(r.id, 'date', e.target.value)} className="w-full text-sm outline-none bg-transparent text-slate-700" />}</td>
+                        <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm font-medium text-slate-800">{r.receiver}</span> : <input type="text" value={r.receiver} onChange={(e) => updateReceipt(r.id, 'receiver', e.target.value)} placeholder="Receiver Name" className="w-full font-medium text-sm outline-none bg-transparent text-slate-800" />}</td>
+                        <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-700">{r.originalName}</span> : <input type="text" value={r.originalName} onChange={(e) => updateReceipt(r.id, 'originalName', e.target.value)} placeholder="Transaction Info" className="w-full text-sm text-slate-700 outline-none bg-transparent" />}</td>
+                        <td className="px-3 py-2.5">
+                          {showPrintPreview ? (
+                            <span className="text-sm font-semibold" style={{color: CATEGORIES.find(c => c.id === (r.note||'Misc'))?.color || '#475569'}}>{CATEGORIES.find(c => c.id === (r.note||'Misc'))?.label || 'Misc'}</span>
+                          ) : (
+                            <div className="relative">
+                              <select value={r.note || 'Misc'} onChange={(e) => updateReceipt(r.id, 'note', e.target.value)} className="w-full text-sm font-semibold outline-none bg-transparent appearance-none pr-6 cursor-pointer" style={{color: CATEGORIES.find(c => c.id === (r.note||'Misc'))?.color || '#475569'}}>
+                                {CATEGORIES.map(c => <option key={c.id} value={c.id} style={{color:'#1e293b'}}>{c.label}</option>)}
+                              </select>
+                              <i className="fas fa-chevron-down absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none print:hidden text-xs"></i>
+                            </div>
+                          )}
+                        </td>
+                        {!showPrintPreview && (
+                          <td className="px-2 py-2.5 text-center print:hidden">
+                            <img src={r.src} alt="Proof" className="h-6 w-6 object-cover rounded border border-slate-200 cursor-pointer inline-block shadow-sm hover:shadow transition" onClick={() => setPreviewSrc(r.src)} />
+                          </td>
+                        )}
+                        <td className="px-3 py-2.5">{showPrintPreview ? <span className="block text-right font-semibold text-sm text-rose-600">{r.amount}</span> : <input type="text" value={r.amount} onChange={(e) => handleAmountChange(r.id, e.target.value)} className="w-full text-right font-semibold text-sm text-rose-600 outline-none bg-transparent focus:text-rose-700" dir="rtl" />}</td>
+                        {!showPrintPreview && (
+                          <td className="kolom-aksi px-1 py-2.5 text-center print:hidden">
+                            <div className="flex items-center justify-center gap-2">
+                              <button onClick={() => handleMoveTransaction(r.id, 'expense')} title="Move to Income" className="text-slate-400 hover:text-indigo-600 transition"><i className="fas fa-exchange-alt text-sm"></i></button>
+                              <button onClick={() => removeReceipt(r.id)} title="Delete" className="text-slate-400 hover:text-rose-600 transition"><i className="fas fa-trash text-sm"></i></button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+                <tfoot className="bg-slate-50 border-t border-slate-200">
+                  <tr>
+                    <td colSpan={showPrintPreview ? "5" : "6"} className="px-3 py-3.5 text-right font-bold text-slate-700 text-sm tracking-wide">TOTAL EXPENSE :</td>
+                    <td colSpan={showPrintPreview ? "1" : "2"} className="px-3 py-3.5 text-right font-extrabold text-rose-600 text-sm whitespace-nowrap">Rp {new Intl.NumberFormat('id-ID').format(totalKeluar)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : (
+            /* LAYOUT: CATEGORY REPORT */
+            <div className="print-avoid-break mt-6">
+              <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider border-b-2 border-slate-300 pb-2 mb-6">B. Expense Report by Category</h2>
+              {CATEGORIES.map(cat => {
+                const catExpenses = sortedReceipts.filter(r => (r.note || 'Misc') === cat.id);
+                if (catExpenses.length === 0) return null;
+                return (
+                  <div key={'print-cat-'+cat.id} className="mb-8 print-avoid-break">
+                     <h3 className="font-bold text-sm uppercase tracking-wider mb-3" style={{color: cat.color}}>{cat.label}</h3>
+                     <table className="min-w-full border border-slate-200 print:border-collapse rounded-md overflow-hidden shadow-sm">
+                       <thead className="bg-slate-50">
+                         <tr>
+                           <th className="px-3 py-2.5 border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-10">No.</th>
+                           <th className="px-3 py-2.5 border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-28">Date</th>
+                           <th className="px-3 py-2.5 border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Receiver / Description</th>
+                           <th className="px-3 py-2.5 border-b border-slate-200 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider w-36">Amount (Rp)</th>
+                           {!showPrintPreview && <th className="kolom-aksi px-2 py-2.5 border-b border-slate-200 w-16 print:hidden text-center">Action</th>}
+                         </tr>
+                       </thead>
+                       <tbody className="bg-white divide-y divide-slate-100">
+                         {catExpenses.map((r, i) => (
+                           <tr key={r.id} className="hover:bg-slate-50 transition-colors">
+                             <td className="px-3 py-2.5 text-xs text-center text-slate-500">{i + 1}</td>
+                             <td className="px-3 py-2.5 text-xs text-slate-700">{showPrintPreview ? r.date : <input type="date" value={r.date} onChange={(e) => updateReceipt(r.id, 'date', e.target.value)} className="w-full text-xs outline-none bg-transparent" />}</td>
+                             <td className="px-3 py-2.5 text-xs text-slate-700">
+                                {showPrintPreview ? <span className="font-semibold text-slate-800">{r.receiver || ''}</span> : (
+                                  <div className="flex gap-2">
+                                    <input type="text" value={r.receiver} onChange={(e) => updateReceipt(r.id, 'receiver', e.target.value)} className="w-1/3 font-semibold text-slate-800 outline-none bg-transparent" placeholder="Receiver" />
+                                    <span className="text-slate-400">-</span>
+                                    <input type="text" value={r.originalName} onChange={(e) => updateReceipt(r.id, 'originalName', e.target.value)} className="w-1/2 outline-none bg-transparent text-slate-600" placeholder="Desc" />
+                                  </div>
+                                )}
+                                {showPrintPreview && r.originalName && <span className="text-slate-500 ml-1">- {r.originalName}</span>}
+                             </td>
+                             <td className="px-3 py-2.5 text-xs text-right font-semibold text-rose-600">
+                                {showPrintPreview ? r.amount : <input type="text" value={r.amount} onChange={(e) => handleAmountChange(r.id, e.target.value)} className="w-full text-right outline-none bg-transparent focus:text-rose-700" dir="rtl" />}
+                             </td>
+                             {!showPrintPreview && (
+                                <td className="kolom-aksi px-1 py-2 text-center print:hidden">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <button onClick={() => handleMoveTransaction(r.id, 'expense')} title="Move to Income" className="text-slate-400 hover:text-indigo-600"><i className="fas fa-exchange-alt text-sm"></i></button>
+                                    <button onClick={() => removeReceipt(r.id)} title="Delete" className="text-slate-400 hover:text-rose-600"><i className="fas fa-trash text-sm"></i></button>
+                                  </div>
+                                </td>
+                             )}
+                           </tr>
+                         ))}
+                       </tbody>
+                       <tfoot className="bg-slate-50">
+                         <tr>
+                           <td colSpan="3" className="px-3 py-3 border-t border-slate-200 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">Subtotal {cat.label} :</td>
+                           <td colSpan={showPrintPreview ? "1" : "2"} className="px-3 py-3 border-t border-slate-200 text-right text-sm font-extrabold text-slate-900 whitespace-nowrap">Rp {new Intl.NumberFormat('id-ID').format(categoryTotals[cat.id])}</td>
+                         </tr>
+                       </tfoot>
+                     </table>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {/* --- C. BALANCE & SIGNATURE --- */}
+          <div className="print-avoid-break mt-8">
+            <div className={`p-6 rounded-lg shadow-sm border ${saldoAkhir >= 0 ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'}`}>
+              <div className="flex flex-col sm:flex-row justify-between items-center">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest">Final Balance</h3>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">Net available funds</p>
+                </div>
+                <div className="mt-2 sm:mt-0 text-right">
+                  <span className={`text-3xl font-extrabold tracking-tight ${saldoAkhir >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    Rp {new Intl.NumberFormat('id-ID').format(saldoAkhir)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="print-avoid-break mt-12 mb-6 flex justify-around px-4">
+            <div className="text-center w-56">
+              <p className="font-bold text-slate-500 uppercase tracking-wider text-xs mb-16">Prepared by</p>
+              <div className="border-b border-slate-400">
+                {showPrintPreview ? (
+                  <div className="w-full text-center font-bold text-slate-900 pb-1 text-sm">{activeProject.preparedBy || '..............................'}</div>
+                ) : (
+                  <input type="text" placeholder="Signatory Name..." value={activeProject.preparedBy || ''} onChange={(e) => updateActiveProject(p => ({ ...p, preparedBy: e.target.value }))} className="w-full text-center outline-none bg-transparent font-bold text-slate-900 pb-1 text-sm placeholder:text-slate-300" />
+                )}
+              </div>
+            </div>
+            <div className="text-center w-56">
+              <p className="font-bold text-slate-500 uppercase tracking-wider text-xs mb-16">Approved by</p>
+              <div className="border-b border-slate-400">
+                {showPrintPreview ? (
+                  <div className="w-full text-center font-bold text-slate-900 pb-1 text-sm">{activeProject.approvedBy || '..............................'}</div>
+                ) : (
+                  <input type="text" placeholder="Signatory Name..." value={activeProject.approvedBy || ''} onChange={(e) => updateActiveProject(p => ({ ...p, approvedBy: e.target.value }))} className="w-full text-center outline-none bg-transparent font-bold text-slate-900 pb-1 text-sm placeholder:text-slate-300" />
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* TAMPILKAN JIKA MEMILIH: TRANSFER ONLY */}
+      {isViewTransfer && (
+        <div className="print-avoid-break mt-6">
+          <div className="flex justify-between items-end mb-3 border-b-2 border-slate-300 pb-2">
+            <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider">Expense Report: Transfer Personal Only</h2>
+          </div>
+          
+          <table className="min-w-full divide-y divide-slate-200 border border-slate-200 print:border-collapse rounded-md overflow-hidden bg-white shadow-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="px-2 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-10">No.</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-28">Date</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-40">Receiver</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">Description</th>
+                {!showPrintPreview && <th className="px-2 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-16 print:hidden">Proof</th>}
+                <th className="px-3 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 w-36">Amount (Rp)</th>
+                {!showPrintPreview && <th className="kolom-aksi px-2 py-3 w-16 border-b border-slate-200 print:hidden text-center">Action</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {sortedReceipts.filter(r => r.note === 'Transfer Personal').length === 0 ? (
+                <tr><td colSpan={showPrintPreview ? "5" : "7"} className="px-4 py-8 text-center text-slate-400 text-sm italic">No personal transfers found.</td></tr>
+              ) : (
+                sortedReceipts.filter(r => r.note === 'Transfer Personal').map((r, index) => (
+                  <tr key={r.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-3 py-2.5 text-center text-sm text-slate-500 font-medium">{index + 1}</td>
+                    <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-700">{r.date}</span> : <input type="date" value={r.date} onChange={(e) => updateReceipt(r.id, 'date', e.target.value)} className="w-full text-sm outline-none bg-transparent text-slate-700" />}</td>
+                    <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm font-medium text-slate-800">{r.receiver}</span> : <input type="text" value={r.receiver} onChange={(e) => updateReceipt(r.id, 'receiver', e.target.value)} placeholder="Receiver Name" className="w-full font-medium text-sm outline-none bg-transparent text-slate-800" />}</td>
+                    <td className="px-3 py-2.5">{showPrintPreview ? <span className="text-sm text-slate-700">{r.originalName}</span> : <input type="text" value={r.originalName} onChange={(e) => updateReceipt(r.id, 'originalName', e.target.value)} placeholder="Transaction Info" className="w-full text-sm text-slate-700 outline-none bg-transparent" />}</td>
+                    {!showPrintPreview && (
+                      <td className="px-2 py-2.5 text-center print:hidden">
+                        <img src={r.src} alt="Proof" className="h-6 w-6 object-cover rounded border border-slate-200 cursor-pointer inline-block shadow-sm hover:shadow transition" onClick={() => setPreviewSrc(r.src)} />
+                      </td>
+                    )}
+                    <td className="px-3 py-2.5">{showPrintPreview ? <span className="block text-right font-semibold text-sm text-rose-600">{r.amount}</span> : <input type="text" value={r.amount} onChange={(e) => handleAmountChange(r.id, e.target.value)} className="w-full text-right font-semibold text-sm text-rose-600 outline-none bg-transparent focus:text-rose-700" dir="rtl" />}</td>
+                    {!showPrintPreview && (
+                      <td className="kolom-aksi px-1 py-2.5 text-center print:hidden">
+                        <div className="flex items-center justify-center gap-2">
+                          <button onClick={() => handleMoveTransaction(r.id, 'expense')} title="Move to Income" className="text-slate-400 hover:text-indigo-600 transition"><i className="fas fa-exchange-alt text-sm"></i></button>
+                          <button onClick={() => removeReceipt(r.id)} title="Delete" className="text-slate-400 hover:text-rose-600 transition"><i className="fas fa-trash text-sm"></i></button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+            <tfoot className="bg-slate-50 border-t border-slate-200">
+              <tr>
+                <td colSpan={showPrintPreview ? "4" : "5"} className="px-3 py-3.5 text-right font-bold text-slate-700 text-sm tracking-wide">TOTAL TRANSFERS :</td>
+                <td colSpan={showPrintPreview ? "1" : "2"} className="px-3 py-3.5 text-right font-extrabold text-rose-600 text-sm whitespace-nowrap">
+                   Rp {new Intl.NumberFormat('id-ID').format(categoryTotals['Transfer Personal'] || 0)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+
+      {/* TAMPILKAN JIKA MEMILIH: FULL REPORT ATAU ATTACHMENTS ONLY */}
+      {(isViewFull || isViewAttach) && (
+        <>
+          {/* --- LAMPIRAN KELUAR (FULL - CHUNKED 4 GAMBAR PER HALAMAN) --- */}
+          {sortedReceipts.length > 0 && chunkArray(sortedReceipts, 4).map((chunk, cIdx) => (
+            <div key={`exp-all-chunk-${cIdx}`} className="mt-10 block page-break-before print-chunk w-full">
+              <h2 className="text-lg font-bold text-slate-800 uppercase tracking-wider border-b-2 border-slate-300 pb-2 mb-6">
+                Expense Attachments (All) {chunkArray(sortedReceipts, 4).length > 1 ? `- Page ${cIdx + 1}` : ''}
+              </h2>
+              <div className="attachment-grid">
+                {chunk.map((receipt, index) => {
+                  const globalIdx = cIdx * 4 + index;
+                  return (
+                    <div key={'attach-'+receipt.id} className="attachment-card print-avoid-break bg-white shadow-sm border border-slate-200 rounded-md">
+                      <div className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2 px-2 pt-2">
+                        <span className="text-indigo-600 font-bold text-xs uppercase tracking-wider">Attachment No. {globalIdx + 1}</span> <br/>
+                        <span className="font-semibold text-slate-700">{receipt.date} — {receipt.receiver || receipt.originalName}</span> <br />
+                        <span className="text-slate-500 font-medium text-xs">Amount: Rp {receipt.amount || 0}</span>
+                      </div>
+                      <div className="attachment-img-container cursor-pointer rounded-sm" onClick={() => !showPrintPreview && setPreviewSrc(receipt.src)}>
+                        <img src={receipt.src} alt="Proof" className="attachment-img" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
+      {/* TAMPILKAN JIKA MEMILIH: CATEGORY REPORT */}
+      {isViewCategory && (
+        <>
+          {/* --- LAMPIRAN KELUAR (BY CATEGORY - CHUNKED 4 GAMBAR PER HALAMAN) --- */}
+          {CATEGORIES.map(cat => {
+            const catExpenses = sortedReceipts.filter(r => (r.note || 'Misc') === cat.id);
+            if (catExpenses.length === 0) return null;
+            return chunkArray(catExpenses, 4).map((chunk, cIdx) => (
+              <div key={`attach-cat-${cat.id}-${cIdx}`} className="mt-10 block page-break-before print-chunk w-full">
+                <h2 className="text-lg font-bold uppercase tracking-wider border-b-2 pb-2 mb-6" style={{color: cat.color, borderColor: cat.color}}>
+                  Attachments: {cat.label} {chunkArray(catExpenses, 4).length > 1 ? `- Page ${cIdx + 1}` : ''}
+                </h2>
+                <div className="attachment-grid">
+                  {chunk.map((receipt, index) => {
+                    const globalIdx = cIdx * 4 + index;
+                    return (
+                      <div key={'attach-'+receipt.id} className="attachment-card print-avoid-break bg-white shadow-sm border border-slate-200 rounded-md">
+                        <div className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2 px-2 pt-2">
+                          <span className="font-bold text-xs uppercase tracking-wider" style={{color: cat.color}}>Att. {cat.label} No. {globalIdx + 1}</span> <br/>
+                          <span className="font-semibold text-slate-700">{receipt.date} — {receipt.receiver || receipt.originalName}</span> <br />
+                          <span className="text-slate-500 font-medium text-xs">Amount: Rp {receipt.amount || 0}</span>
+                        </div>
+                        <div className="attachment-img-container cursor-pointer rounded-sm" onClick={() => !showPrintPreview && setPreviewSrc(receipt.src)}>
+                          <img src={receipt.src} alt="Proof" className="attachment-img" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ));
+          })}
+        </>
+      )}
+
+      {/* TAMPILKAN JIKA MEMILIH: TRANSFER ONLY (LAMPIRAN - CHUNKED 4 GAMBAR PER HALAMAN) */}
+      {isViewTransfer && (
+        <>
+          {sortedReceipts.filter(r => r.note === 'Transfer Personal').length > 0 && chunkArray(sortedReceipts.filter(r => r.note === 'Transfer Personal'), 4).map((chunk, cIdx) => (
+            <div key={`attach-transfer-${cIdx}`} className="mt-10 block page-break-before print-chunk w-full">
+              <h2 className="text-lg font-bold uppercase tracking-wider border-b-2 border-emerald-600 pb-2 mb-6 text-emerald-600">
+                Attachments: Transfer Personal {chunkArray(sortedReceipts.filter(r => r.note === 'Transfer Personal'), 4).length > 1 ? `- Page ${cIdx + 1}` : ''}
+              </h2>
+              <div className="attachment-grid">
+                {chunk.map((receipt, index) => {
+                  const globalIdx = cIdx * 4 + index;
+                  return (
+                    <div key={'attach-'+receipt.id} className="attachment-card print-avoid-break bg-white shadow-sm border border-slate-200 rounded-md">
+                      <div className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2 px-2 pt-2">
+                        <span className="font-bold text-xs uppercase tracking-wider text-emerald-600">Att. Transfer No. {globalIdx + 1}</span> <br/>
+                        <span className="font-semibold text-slate-700">{receipt.date} — {receipt.receiver || receipt.originalName}</span> <br />
+                        <span className="text-slate-500 font-medium text-xs">Amount: Rp {receipt.amount || 0}</span>
+                      </div>
+                      <div className="attachment-img-container cursor-pointer rounded-sm" onClick={() => !showPrintPreview && setPreviewSrc(receipt.src)}>
+                        <img src={receipt.src} alt="Proof" className="attachment-img" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
+      {/* TAMPILKAN LAMPIRAN MASUK DI SEMUA VIEW (Kecuali Transfer Only) - CHUNKED 4 GAMBAR PER HALAMAN */}
+      {(isViewFull || isViewCategory || isViewAttach) && !isViewTransfer && (
+        <>
+          {sortedIncomes.filter(inc => inc.src).length > 0 && chunkArray(sortedIncomes.filter(inc => inc.src), 4).map((chunk, cIdx) => (
+            <div key={`inc-chunk-${cIdx}`} className="mt-10 block page-break-before print-chunk w-full">
+              <h2 className="text-lg font-bold text-slate-800 uppercase tracking-wider border-b-2 border-slate-300 pb-2 mb-6">
+                Income Attachments {chunkArray(sortedIncomes.filter(inc => inc.src), 4).length > 1 ? `- Page ${cIdx + 1}` : ''}
+              </h2>
+              <div className="attachment-grid">
+                {chunk.map((inc, index) => {
+                  const globalIdx = cIdx * 4 + index;
+                  return (
+                    <div key={'attach-inc-'+inc.id} className="attachment-card print-avoid-break bg-white shadow-sm border border-slate-200 rounded-md">
+                      <div className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2 px-2 pt-2">
+                        <span className="text-emerald-600 font-bold text-xs uppercase tracking-wider">Income Attachment No. {globalIdx + 1}</span> <br/>
+                        <span className="font-semibold text-slate-700">{inc.date} — {inc.source}</span> <br />
+                        <span className="text-slate-500 font-medium text-xs">Amount: Rp {inc.amount || 0}</span>
+                      </div>
+                      <div className="attachment-img-container cursor-pointer rounded-sm" onClick={() => !showPrintPreview && setPreviewSrc(inc.src)}>
+                        <img src={inc.src} alt="Proof" className="attachment-img" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+
+  // ================= RENDER UTAMA APP =================
+
+  // CENTRAL PRINT PREVIEW MODAL
+  if (showPrintPreview) {
+    return (
+      <div className="fixed inset-0 z-[100] bg-slate-900 flex flex-col overflow-hidden print:static print:bg-white">
+        <div className="bg-slate-900 text-white px-6 py-4 flex flex-col xl:flex-row justify-between items-center print:hidden shrink-0 shadow-xl z-10 border-b border-slate-800 gap-4">
+           <div className="flex flex-col xl:flex-row items-center gap-6 w-full xl:w-auto">
+             <div className="flex items-center gap-3 border-b xl:border-b-0 xl:border-r border-slate-700 pb-2 xl:pb-0 pr-0 xl:pr-6">
+               <i className="fas fa-print text-2xl text-slate-300"></i>
+               <h2 className="text-lg font-bold whitespace-nowrap text-slate-100 tracking-wide">Print Configuration</h2>
+             </div>
+             
+             {/* PDF SETTINGS MENU */}
+             <div className="flex items-center gap-3 bg-slate-800 rounded-md p-1.5 border border-slate-700">
+                <i className="fas fa-cog text-slate-400 ml-2 text-base"></i>
+                <select 
+                  value={pdfConfig.format} 
+                  onChange={(e) => setPdfConfig({...pdfConfig, format: e.target.value})}
+                  className="bg-slate-700 text-slate-200 text-xs font-semibold uppercase tracking-wider rounded px-3 py-1.5 outline-none cursor-pointer focus:ring-1 focus:ring-indigo-500"
+                >
+                  <option value="a4">A4</option>
+                  <option value="letter">Letter</option>
+                  <option value="legal">Legal</option>
+                </select>
+                <select 
+                  value={pdfConfig.orientation} 
+                  onChange={(e) => setPdfConfig({...pdfConfig, orientation: e.target.value})}
+                  className="bg-slate-700 text-slate-200 text-xs font-semibold uppercase tracking-wider rounded px-3 py-1.5 outline-none cursor-pointer focus:ring-1 focus:ring-indigo-500"
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+                <select 
+                  value={pdfConfig.quality} 
+                  onChange={(e) => setPdfConfig({...pdfConfig, quality: e.target.value})}
+                  className="bg-slate-700 text-slate-200 text-xs font-semibold uppercase tracking-wider rounded px-3 py-1.5 outline-none cursor-pointer focus:ring-1 focus:ring-indigo-500 hidden md:block"
+                >
+                  <option value="1.5">Standard Detail</option>
+                  <option value="2.5">High Definition</option>
+                </select>
+             </div>
+
+             <div className="flex bg-slate-800 rounded-md p-1 border border-slate-700 overflow-x-auto hide-scrollbar max-w-full">
+                <button onClick={() => setPrintLayout('full')} className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm transition whitespace-nowrap ${printLayout === 'full' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}>
+                  <i className="fas fa-list inline mr-2 text-sm"></i> Full
+                </button>
+                <button onClick={() => setPrintLayout('category')} className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm transition whitespace-nowrap ${printLayout === 'category' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}>
+                  <i className="fas fa-layer-group inline mr-2 text-sm"></i> Categories
+                </button>
+                <button onClick={() => setPrintLayout('transfer')} className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm transition whitespace-nowrap ${printLayout === 'transfer' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}>
+                  <i className="fas fa-exchange-alt inline mr-2 text-sm"></i> Transfers
+                </button>
+                <button onClick={() => setPrintLayout('attachments')} className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm transition whitespace-nowrap ${printLayout === 'attachments' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}>
+                  <i className="fas fa-th-large inline mr-2 text-sm"></i> Att. Only
+                </button>
+             </div>
+           </div>
+           
+           <div className="flex gap-3 w-full xl:w-auto justify-end">
+              <button onClick={handleExportPDF} disabled={isPdfGenerating} className="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition w-full xl:w-auto disabled:opacity-50 shadow-sm border border-emerald-500">
+                 {isPdfGenerating ? <i className="fas fa-spinner fa-spin text-base"></i> : <i className="fas fa-download text-base"></i>}
+                 {isPdfGenerating ? 'Processing...' : 'Save PDF'}
+              </button>
+              <button onClick={() => { window.focus(); window.print(); }} className="bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition w-full xl:w-auto shadow-sm border border-indigo-500">
+                 <i className="fas fa-print text-base"></i> Print Native
+              </button>
+              <button onClick={() => setShowPrintPreview(false)} className="bg-slate-700 hover:bg-slate-600 px-5 py-2.5 rounded-md text-sm font-bold transition w-full xl:w-auto text-center border border-slate-600">
+                 <i className="fas fa-times text-base inline"></i>
+              </button>
+           </div>
+        </div>
+        
+        {/* Kontainer Preview yang beradaptasi dengan orientasi (Visual di Web) */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 print:p-0 bg-slate-800 print:bg-white shadow-inner">
+          <div className={`mx-auto bg-white px-8 py-12 md:px-16 md:py-16 shadow-2xl rounded-sm print:shadow-none print:rounded-none print:p-0 print:w-full print:max-w-none ${pdfConfig.orientation === 'landscape' ? 'max-w-[297mm]' : 'max-w-[210mm]'}`} id="printable-report">
+            {renderReportContent()}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-20 relative">
+      
+      {/* DUPLICATE WARNING MODAL */}
+      {duplicateWarning && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+           <div className="bg-white rounded-lg p-8 max-w-md w-full shadow-2xl border border-slate-200">
+               <h3 className="text-xl font-bold text-slate-900 mb-2">Duplicate File Detected</h3>
+               <p className="text-slate-600 mb-4 text-sm font-medium">The following files have already been uploaded:</p>
+               <ul className="list-disc pl-5 text-sm text-rose-600 font-medium mb-6 max-h-32 overflow-y-auto bg-rose-50 p-3 rounded-md border border-rose-100">
+                  {duplicateWarning.files.map(d => <li key={d}>{d}</li>)}
+               </ul>
+               <p className="text-slate-600 mb-8 text-sm">Do you want to proceed and upload them again or cancel these files?</p>
+               <div className="flex justify-end gap-3">
+                  <button onClick={duplicateWarning.onCancel} className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50 font-semibold text-sm transition shadow-sm">Cancel Duplicates</button>
+                  <button onClick={duplicateWarning.onProceed} className="px-4 py-2.5 bg-rose-600 text-white rounded-md hover:bg-rose-700 font-semibold text-sm transition shadow-sm border border-rose-500">Proceed Anyway</button>
+               </div>
+           </div>
+        </div>
+      )}
+
+      {/* LIGHTBOX PREVIEW MODAL */}
+      {previewSrc && (
+        <div className="fixed inset-0 bg-slate-900/95 z-[70] flex items-center justify-center p-4 cursor-pointer" onClick={() => setPreviewSrc(null)}>
+          <button className="absolute top-6 right-6 text-white bg-slate-800/80 hover:bg-rose-600 p-2.5 rounded-md transition shadow-lg border border-slate-700"><i className="fas fa-times text-xl"></i></button>
+          <img src={previewSrc} className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl border border-slate-700" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
+
+      {/* TOP NAVBAR - DARK CORPORATE */}
+      <div className="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 shadow-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex flex-col lg:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-4 w-full lg:w-auto">
+            <button onClick={() => setView('home')} className="p-2 bg-slate-800 text-slate-300 rounded-md hover:bg-slate-700 hover:text-white transition border border-slate-700 shadow-sm">
+              <i className="fas fa-arrow-left text-lg"></i>
+            </button>
+            <div>
+              <h2 className="font-bold text-white text-lg tracking-wide">{activeProject.name}</h2>
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{activeProject.company} • PIC: {activeProject.pic} • {activeProject.date}</p>
+            </div>
+          </div>
+          
+          <div className="flex bg-slate-800 p-1 rounded-md w-full lg:w-auto overflow-x-auto whitespace-nowrap hide-scrollbar border border-slate-700">
+            <button onClick={() => setActiveTab('upload')} className={`flex-1 sm:flex-none px-4 py-2 rounded text-xs uppercase tracking-wider font-bold transition ${activeTab === 'upload' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}>Upload & Process</button>
+            <button onClick={() => setActiveTab('summary')} className={`flex-1 sm:flex-none px-4 py-2 rounded text-xs uppercase tracking-wider font-bold transition ${activeTab === 'summary' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}>Category Summary</button>
+            <button onClick={() => setActiveTab('report')} className={`flex-1 sm:flex-none px-4 py-2 rounded text-xs uppercase tracking-wider font-bold transition ${activeTab === 'report' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}>Financial Report</button>
+          </div>
+          
+          <div className="w-full lg:w-auto flex justify-end">
+            <button onClick={() => saveProjectToFile(activeProject)} className="flex items-center gap-2 text-xs uppercase tracking-wider font-bold text-slate-800 hover:text-indigo-700 transition bg-slate-100 hover:bg-white px-4 py-2 rounded-md border border-slate-300 shadow-sm">
+              <i className="fas fa-save text-base"></i> Save Project
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto p-4 sm:p-8">
+
+        {/* TAB 1: UPLOAD & PROSES */}
+        {activeTab === 'upload' && (
+          <div className="animate-in fade-in duration-500">
+            <div
+              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={(e) => { e.preventDefault(); setIsDragging(false); if(e.dataTransfer.files) handleFiles(Array.from(e.dataTransfer.files)); }} onClick={() => fileInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-lg p-12 flex flex-col items-center justify-center text-center cursor-pointer transition-colors mb-10
+                ${isDragging ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-300 bg-white hover:border-indigo-400 hover:bg-slate-50'}
+                ${isProcessing ? 'opacity-50 pointer-events-none' : 'shadow-sm'}`}
+            >
+              <input type="file" ref={fileInputRef} onChange={e => handleFiles(Array.from(e.target.files))} accept=".jpg,.jpeg,.png,.pdf" multiple className="hidden" />
+              {isProcessing ? (
+                <><i className="fas fa-spinner fa-spin text-indigo-600 text-[48px] mb-4"></i><h3 className="text-lg font-bold text-slate-800">Processing documents...</h3><p className="text-slate-500 text-sm mt-1 font-medium">Please wait, AI is auditing and sorting your documents.</p></>
+              ) : (
+                <><div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center mb-4 border border-slate-200"><i className="fas fa-cloud-upload-alt text-[30px]"></i></div><h3 className="text-xl font-bold text-slate-800 mb-2">Drop Documents Here</h3><p className="text-slate-500 font-medium text-sm">AI will auto-categorize as Income or Expense and sort by date.</p></>
+              )}
+            </div>
+
+            {sortedReceipts.length > 0 && (
+              <div>
+                <h3 className="font-bold text-sm text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Recent Expense Audits</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {sortedReceipts.slice(0, 4).map((receipt) => (
+                    <div key={receipt.id} className="bg-white rounded-md shadow-sm border border-slate-200 overflow-hidden flex flex-col relative group cursor-pointer hover:shadow-md transition" onClick={() => setPreviewSrc(receipt.src)}>
+                      {receipt.isAnalyzing && <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center"><i className="fas fa-magic text-indigo-500 animate-pulse text-2xl mb-2"></i></div>}
+                      <div className="h-32 bg-slate-100 relative group/img border-b border-slate-100"><img src={receipt.src} className="w-full h-full object-cover" /></div>
+                      <div className="p-3">
+                        <div className="font-bold text-sm text-slate-800 truncate">{receipt.receiver || 'Unknown'}</div>
+                        <div className="text-xs text-slate-500 font-medium flex justify-between mt-1.5"><span>{receipt.date}</span><span className="font-bold text-rose-600">Rp {receipt.amount}</span></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-center mt-6"><button onClick={()=>setActiveTab('report')} className="text-indigo-600 text-sm font-bold uppercase tracking-wider hover:text-indigo-800 transition">View Full Report →</button></div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: SUMMARY */}
+        {activeTab === 'summary' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm mb-8">
+              <div className="flex justify-between items-center mb-5">
+                <span className="font-bold text-slate-500 uppercase tracking-wider text-sm">Category Proportion</span>
+                <span className="text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded">Total: Rp {new Intl.NumberFormat('id-ID').format(totalKeluar)}</span>
+              </div>
+              <div className="w-full h-4 flex rounded-sm overflow-hidden bg-slate-100 shadow-inner">
+                {totalKeluar === 0 ? <div className="w-full h-full bg-slate-200" /> : CATEGORIES.map(cat => {
+                  const val = categoryTotals[cat.id] || 0;
+                  const pct = (val / totalKeluar) * 100;
+                  if (pct === 0) return null;
+                  return <div key={'bar-'+cat.id} style={{width: `${pct}%`, backgroundColor: cat.color}} title={`${cat.label}: ${pct.toFixed(1)}%`} className="h-full transition-all hover:opacity-80 cursor-pointer" />
+                })}
+              </div>
+              <div className="flex flex-wrap gap-5 mt-5 text-xs font-bold text-slate-600 uppercase tracking-wide">
+                {CATEGORIES.map(cat => {
+                   const pct = totalKeluar === 0 ? 0 : ((categoryTotals[cat.id] || 0) / totalKeluar) * 100;
+                   return (
+                     <div key={'leg-'+cat.id} className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{backgroundColor: cat.color}}></span>{cat.label} ({pct.toFixed(1)}%)</div>
+                   )
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4">
+               {CATEGORIES.map(cat => {
+                 const items = sortedReceipts.filter(r => (r.note || 'Misc') === cat.id);
+                 const total = categoryTotals[cat.id] || 0;
+                 const isExpanded = expandedCategories[cat.id];
+                 
+                 return (
+                   <div key={'exp-'+cat.id} className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm transition-all">
+                     <div onClick={() => toggleCategoryExpand(cat.id)} className="p-5 flex justify-between items-center cursor-pointer hover:bg-slate-50 transition select-none">
+                       <div className="flex items-center gap-4">
+                         <span className="flex items-center justify-center w-2 h-10 rounded-full" style={{backgroundColor: cat.color}}></span>
+                         <div>
+                           <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wide">{cat.label}</h3>
+                           <p className="text-xs text-slate-500 font-medium mt-0.5">{items.length} Transactions</p>
+                         </div>
+                       </div>
+                       <div className="flex items-center gap-5">
+                         <span className="font-extrabold text-slate-900 text-base">Rp {new Intl.NumberFormat('id-ID').format(total)}</span>
+                         <div className="p-1.5 bg-slate-100 rounded text-slate-500 border border-slate-200">{isExpanded ? <i className="fas fa-chevron-up text-base"></i> : <i className="fas fa-chevron-down text-base"></i>}</div>
+                       </div>
+                     </div>
+                     
+                     {isExpanded && (
+                       <div className="bg-slate-50 border-t border-slate-200 p-4">
+                         {items.length === 0 ? <p className="text-center text-sm text-slate-400 font-medium py-4">No data in this category.</p> : (
+                           <div className="flex flex-col gap-2">
+                             {items.map((item, idx) => (
+                               <div key={item.id} className="flex justify-between items-center bg-white p-3.5 rounded-md border border-slate-200 shadow-sm">
+                                 <div className="flex items-center gap-3">
+                                   <div className="font-bold text-slate-400 text-xs w-6">{idx+1}.</div>
+                                   <div>
+                                     <p className="font-bold text-sm text-slate-800">{item.receiver || 'Unknown Receiver'}</p>
+                                     <p className="text-xs font-medium text-slate-500 mt-0.5">{item.date} • {item.originalName}</p>
+                                   </div>
+                                 </div>
+                                 <div className="flex items-center gap-4">
+                                   <select value={item.note || 'Misc'} onChange={(e) => updateReceipt(item.id, 'note', e.target.value)} className="text-xs font-bold uppercase tracking-wider p-1.5 bg-slate-100 text-slate-600 rounded outline-none border border-slate-200 cursor-pointer focus:ring-1 focus:ring-indigo-500">
+                                      {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                                   </select>
+                                   <span className="font-bold text-sm text-rose-600 w-28 text-right">Rp {item.amount}</span>
+                                 </div>
+                               </div>
+                             ))}
+                           </div>
+                         )}
+                       </div>
+                     )}
+                   </div>
+                 )
+               })}
+            </div>
+
+            <div className="mt-8 bg-slate-900 p-6 rounded-lg shadow-md border border-slate-800">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2 uppercase tracking-wide">
+                  <i className="fas fa-magic text-indigo-400 text-xl"></i> AI Financial Advisor
+                </h3>
+                <button
+                  onClick={handleGenerateInsights}
+                  disabled={isGeneratingInsights || (totalMasuk === 0 && totalKeluar === 0)}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-500 text-xs font-bold uppercase tracking-wider transition disabled:opacity-50 flex items-center gap-2 border border-indigo-500 shadow-sm"
+                >
+                  {isGeneratingInsights ? <i className="fas fa-spinner fa-spin text-base"></i> : <i className="fas fa-magic text-base"></i>}
+                  {activeProject.aiInsights ? 'Refresh Audit' : 'Generate Audit'}
+                </button>
+              </div>
+              {activeProject.aiInsights ? (
+                <div className="prose prose-invert max-w-none text-slate-300 whitespace-pre-wrap text-sm leading-relaxed font-medium">
+                  {activeProject.aiInsights}
+                </div>
+              ) : (
+                <p className="text-slate-500 font-medium text-sm">Initialize an AI audit to receive a professional summary of the project's financial health.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: FINANCIAL REPORT */}
+        {activeTab === 'report' && (
+          <div className="animate-in fade-in duration-500">
+            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4 bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-800 uppercase tracking-wide">Report Audit</h2>
+              <div className="flex gap-3 w-full sm:w-auto">
+                <button onClick={exportToExcel} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-100 text-xs uppercase tracking-wider font-bold transition shadow-sm">
+                  <i className="fas fa-file-excel text-base"></i> Export Excel
+                </button>
+                <button onClick={() => setShowPrintPreview(true)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-md hover:bg-slate-800 text-xs uppercase tracking-wider font-bold transition shadow-sm border border-slate-800">
+                  <i className="fas fa-print text-base"></i> Print Center
+                </button>
+              </div>
+            </div>
+
+            <div className="flex bg-white shadow-sm border border-slate-200 rounded-md p-1 w-full md:w-fit mb-6 overflow-x-auto hide-scrollbar">
+              <button onClick={() => { setUiReportView('full'); setPrintLayout('full'); }} className={`px-4 py-2 text-xs uppercase tracking-wider font-bold rounded transition whitespace-nowrap ${uiReportView === 'full' ? 'bg-slate-100 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}>
+                <i className="fas fa-list inline mr-2 text-sm"></i> Full Report
+              </button>
+              <button onClick={() => { setUiReportView('category'); setPrintLayout('category'); }} className={`px-4 py-2 text-xs uppercase tracking-wider font-bold rounded transition whitespace-nowrap ${uiReportView === 'category' ? 'bg-slate-100 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}>
+                <i className="fas fa-layer-group inline mr-2 text-sm"></i> By Category
+              </button>
+              <button onClick={() => { setUiReportView('transfer'); setPrintLayout('transfer'); }} className={`px-4 py-2 text-xs uppercase tracking-wider font-bold rounded transition whitespace-nowrap ${uiReportView === 'transfer' ? 'bg-slate-100 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}>
+                <i className="fas fa-exchange-alt inline mr-2 text-sm"></i> Transfers
+              </button>
+              <button onClick={() => { setUiReportView('attachments'); setPrintLayout('attachments'); }} className={`px-4 py-2 text-xs uppercase tracking-wider font-bold rounded transition whitespace-nowrap ${uiReportView === 'attachments' ? 'bg-slate-100 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}>
+                <i className="fas fa-th-large inline mr-2 text-sm"></i> Attachments
+              </button>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 md:p-8 pointer-events-auto overflow-hidden">
+               {renderReportContent()}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
